@@ -10,31 +10,6 @@ on:
   # that would have.
   workflow_dispatch:
 jobs:
-  # TEMPORARY (kanso#2552): the instruction vein, normalized, on four runners
-  # at once. Each prints its CPU and its four rows; whether they agree across
-  # CPUs is the whole question. Removed once it is answered.
-  silicon:
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: the pinned kanso
-        run: |
-          git clone https://github.com/kanso-lang/kanso /tmp/kanso
-          cd /tmp/kanso && git checkout "$(cat $GITHUB_WORKSPACE/.kanso-version)"
-          cargo build --release
-      - name: clang 19 and valgrind
-        run: |
-          sh /tmp/kanso/scripts/clang19.sh --ld lld
-          sudo apt-get install -y -qq valgrind
-      - name: kq
-        run: /tmp/kanso/target/release/kanso build "$(pwd)" --release --counters
-      - name: the vein, normalized
-        run: KANSO=/tmp/kanso/target/release/kanso sh bench/instructions.sh || true
   # THE RUNNER IMAGE IS PINNED. bench/instructions_golden.txt was measured on
   # ubuntu-24.04 (its measured-on line names that image's glibc), and
   # `ubuntu-latest` moved to ubuntu-26.04 by 2026-11-18, bringing glibc 2.43
@@ -90,7 +65,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y valgrind
       - name: how much work kq does
-        run: sh bench/instructions.sh
+        run: KANSO=/tmp/kanso/target/release/kanso sh bench/instructions.sh
 
   # The README's wall-clock and hardware-counter tables are a dated sitting on
   # a quiet box, moved by hand, and gated by bench/numbers_gate so they
