@@ -78,65 +78,15 @@ if [ "$want" != "$have" ]; then
   cannot_compare=1
 fi
 
-# glibc is not the whole host. Its ifunc resolvers pick memcpy, memcmp,
-# strlen and their neighbours by CPU feature at load time, so the same libc on
-# other silicon counts differently — measured at a 0.63% spread from the
-# dispatch alone, and 1.02% on print_small for one switch that differs between
-# the container these were prepared in and a runner. bench/dispatch.txt carries
-# that evidence and the block itself.
-#
-# THE RUNNER POOL IS NOT ONE CPU. Three CI runs on 2026-09-01 landed on three
-# different ones: an AMD EPYC Zen 3 (family 0x19, model 0x1), an Intel Ice
-# Lake-SP (0x6/0x6a), and the container these were prepared in is a Cascade
-# Lake (0x6/0x55). So the first shape of this check — refuse wherever the block
-# differs — would have been red on most runs for a reason no pull request
-# causes, which is a gate nobody can act on.
-#
-# The dispatch block is therefore read AFTER the rows, and only when a row
-# moved. A row that lands on its recorded value is right whatever counted it,
-# and needs no question asked. A row that moved gets the question, and the
-# answer is printed BESIDE the failure rather than instead of it: the vein
-# fails on a moved row whatever counted it, and names the differing feature
-# lines when it can, so a reader knows in one screen whether to re-run for the
-# recorded CPU or start reading the diff.
-#
-# bench/dispatch.txt IS NOT IN THE TREE YET, and its absence is deliberate.
-# The file has to hold a CPU on which these rows are known to verify, and no
-# run has both named its silicon and matched the golden — the naming only
-# starts here. A guessed block would be worse than none: it would let a real
-# regression on the true recorded CPU read as other silicon, which is the one
-# failure this whole check exists to prevent in the opposite direction. Absent,
-# the vein gates exactly as it always has. The block goes in from the first run
-# that prints its CPU and matches all four rows.
-dispatch=bench/dispatch.txt
+# The CPU is printed on every run, so a reader sees which silicon counted the
+# rows. It does not change them: the normalization below makes four runners on
+# three CPUs read identical rows (kq#250).
 loader=/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
-host_block() {
-  # cpuid[0x1] is leaf 1 EBX and its top byte is the initial APIC id, which
-  # is to say which core this process happened to start on. Six runs on one
-  # host gave three values for it and one value for every other line, so it
-  # is the only line excluded, and the exclusion is measured not assumed.
-  [ -x "$loader" ] || return 1
-  "$loader" --list-diagnostics 2>/dev/null \
-    | grep '^x86\.cpu_features' \
-    | grep -v 'features\[0x0\]\.cpuid\[0x1\]=' \
-    | sort
-}
-host_block > /tmp/kq_dispatch_now.txt || true
-[ -f "$dispatch" ] && grep -v '^#' "$dispatch" > /tmp/kq_dispatch_want.txt
-if [ -s /tmp/kq_dispatch_now.txt ]; then
-  fam=$(sed -n 's/^x86.cpu_features.basic.family=//p' /tmp/kq_dispatch_now.txt)
-  mod=$(sed -n 's/^x86.cpu_features.basic.model=//p' /tmp/kq_dispatch_now.txt)
+if [ -x "$loader" ]; then
+  features=$("$loader" --list-diagnostics 2>/dev/null || true)
+  fam=$(printf '%s\n' "$features" | sed -n 's/^x86.cpu_features.basic.family=//p')
+  mod=$(printf '%s\n' "$features" | sed -n 's/^x86.cpu_features.basic.model=//p')
   echo "instructions vein: this cpu is family $fam model $mod"
-  # While no block is recorded, CI prints the whole thing, because that is the
-  # only way one ever gets recorded: a block may be taken only from a run that
-  # BOTH names its cpu and matches every row, and a run that matches never
-  # reaches the mismatch path below. Printing 123 lines on every green run
-  # afterwards would be noise, so this stops as soon as the file exists.
-  if [ ! -f "$dispatch" ] && [ -n "$GITHUB_ACTIONS" ]; then
-    echo "--- no block recorded; if every row below matches, this is the one"
-    echo "--- to copy into $dispatch"
-    cat /tmp/kq_dispatch_now.txt
-  fi
 fi
 
 # The 1.9 MB fixture is ten flat copies of what the repo already carries, the
@@ -148,6 +98,31 @@ d = json.load(open('bench/large.json'))
 json.dump(d * 10, open('/tmp/kq_big.json', 'w'), separators=(',', ':'))
 "
 
+# THE SILICON IS NORMALIZED, the way kanso's own instruction gates do it, with
+# kanso's own files from the checkout KANSO was built in. Before this the rows
+# moved with the CPU the job landed on: at one kanso pin a run on Intel read
+# print_small 798 above the AMD sitting, so a gate whose job is to catch a
+# change in kq's work kept failing on the runner's silicon and asking for
+# re-runs until one landed on the recorded CPU. glibc picks its string
+# routines and its malloc and copy thresholds from what the CPU reports, so
+# the tunables pin the thresholds (scripts/gates/tunables.sh) and memcmp,
+# bcmp, memcpy and memmove are replaced for the counted run by ones whose cost
+# does not depend on where the operands sit (scripts/gates/address_blind.sh,
+# which proves the replacement before printing its path).
+kanso_tree=${KANSO_TREE:-$(cd "$(dirname "${KANSO:-kanso}")/../.." && pwd)}
+[ -f "$kanso_tree/scripts/gates/tunables.sh" ] || {
+  echo "::error::no kanso checkout at $kanso_tree to normalize the silicon with;"
+  echo "::error::set KANSO_TREE to the kanso tree KANSO was built in"
+  exit 1
+}
+. "$kanso_tree/scripts/gates/tunables.sh"
+# The preload cannot reach the copies glibc makes for itself, in realloc and
+# stdio, and those pick an AVX-512 or ERMS variant where the CPU offers one.
+# Masking those features down to what every runner has gives every runner the
+# same variants.
+tune="$tune:glibc.cpu.hwcaps=-AVX512F,-AVX512VL,-AVX512BW,-AVX512DQ,-AVX512CD,-ERMS,-FSRM"
+blind=$(cd "$kanso_tree" && sh scripts/gates/address_blind.sh)
+
 for row in ".:bench/large.json:print_small" \
            ".:/tmp/kq_big.json:print_big" \
            ".[0].k0_30:bench/large.json:path_small" \
@@ -158,7 +133,7 @@ for row in ".:bench/large.json:print_small" \
   # one ubuntu-24.04 image put every row here 130 apart on 2026-11-18, all of
   # it in _dl_cache_libcmp and _dl_load_cache_lookup (kanso's
   # scripts/gates/past_the_loader.sh has the measurement).
-  env -i PATH=/usr/bin:/bin \
+  env -i PATH=/usr/bin:/bin GLIBC_TUNABLES="$tune" LD_PRELOAD="$blind" \
     valgrind --tool=callgrind --toggle-collect='__libc_start_main*' \
     --callgrind-out-file=/tmp/cg.$name "$KQ" "$q" "$f" \
     >/dev/null 2>/tmp/ir.$name
@@ -202,38 +177,8 @@ golden_rows > work_want.txt
 if diff work_want.txt work.txt; then
   echo "instructions: every row is where it was"
 else
-  # A row moved. If this is not the silicon the rows were counted on, say so
-  # and name the lines — but BESIDE the failure, never instead of it.
-  #
-  # An earlier shape of this exited 0 here, and it was wrong twice over. Four
-  # CPUs turned up in four runs on 2026-09-01, so roughly three runs in four
-  # land off the recorded block and would have waved a real regression
-  # through. And kanso's ratchet keeps mutations whose whole job is to redden
-  # this gate through the kq specs row: on those runs they would have proved
-  # nothing, which is a BLIND row — the one failure that machinery exists to
-  # catch. A gate that manufactures them is worse than no gate.
-  #
-  # Deciding that silicon accounts for a move is a person's job in a pull
-  # request, with a re-run that lands on the recorded CPU as the evidence.
-  if [ -s /tmp/kq_dispatch_now.txt ] && [ -s /tmp/kq_dispatch_want.txt ] \
-     && ! diff -q /tmp/kq_dispatch_want.txt /tmp/kq_dispatch_now.txt >/dev/null
-  then
-    echo "::error::and this is NOT the silicon these rows were counted on, so"
-    echo "::error::the dispatch below may account for some of the move. It"
-    echo "::error::does not excuse it: re-run until the job lands on the"
-    echo "::error::recorded CPU, and say in the PR which way it went."
-    echo "the CPU features that differ (recorded < , here > ):"
-    diff /tmp/kq_dispatch_want.txt /tmp/kq_dispatch_now.txt || true
-    if [ -n "$GITHUB_ACTIONS" ]; then
-      echo "--- this host's block, should a fresh sitting record it ---"
-      cat /tmp/kq_dispatch_now.txt
-    fi
-  fi
-  # The rows again, AFTER the dispatch block, because that block is 123 lines
-  # and the diff above it is what a reader actually needs. kanso's twin of
-  # this gate learned the same thing about its own eighty-line profile: a
-  # diagnostic the log API will not hand back is one nobody can fetch, and
-  # the tail is the only part it reliably hands back. A session bumping the
+  # The rows again, whole, at the tail of the log, which is the part the log
+  # API reliably hands back. A session bumping the
   # pin from a container cannot measure these rows itself — that is the whole
   # point of the measured-on refusal above — so this print is how the numbers
   # travel from the runner into the golden.

@@ -65,7 +65,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y valgrind
       - name: how much work kq does
-        run: sh bench/instructions.sh
+        run: KANSO=/tmp/kanso/target/release/kanso sh bench/instructions.sh
 
   # The README's wall-clock and hardware-counter tables are a dated sitting on
   # a quiet box, moved by hand, and gated by bench/numbers_gate so they

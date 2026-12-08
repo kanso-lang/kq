@@ -11,20 +11,14 @@
 # measured-on glibc=2.39-0ubuntu8.12
 #
 # The glibc revision is only half the host. Its ifunc resolvers pick memcpy,
-# memcmp and strlen by CPU feature at load time, so the same libc on other
-# silicon counts differently — 0.63% of spread from the dispatch alone, and
-# 1.02% on print_small for a single switch that differs between a container and
-# a runner. That half CANNOT be pinned on this line, and the reason is
-# measured: three CI runs on 2026-09-01 landed on three different CPUs — an
-# AMD EPYC Zen 3 (family 0x19, model 0x1), an Intel Ice Lake-SP (0x6/0x6a),
-# against the Cascade Lake (0x6/0x55) of the container the first block was
-# prepared in. A line refusing every run but one would be red for a reason no
-# pull request causes.
-#
-# So bench/instructions.sh prints the CPU on every run and consults it only
-# when a row has actually moved: a row that landed on its recorded value is
-# right whatever counted it, and a row that moved is asked whether this is even
-# the same silicon before it is called a regression.
+# memset, strlen and their neighbours by CPU feature at load time, so the same
+# libc on other silicon used to count differently, and a moved row had to be
+# re-run until it landed on the CPU the rows were recorded on. Since kq#250
+# bench/instructions.sh normalizes that: kanso's tunables pin the cache-sized
+# thresholds, kanso's address-blind memcmp, bcmp, memcpy and memmove are
+# preloaded, and the CPU features that differ between runners (AVX-512, ERMS,
+# FSRM) are masked off for the copies glibc makes for itself. The rows below
+# read the same on any runner.
 #
 # 2026-09-01, pin b32c5c77 -> 6727b5a2 (fifteen kanso merges). All four rows
 # rise, and THE COMPILER IS NOT WHY.
@@ -1198,7 +1192,16 @@
 # once and nothing here separates them. kanso's own work rows fell by the
 # same one instruction when its goldens moved to 8.12 (kanso#2493). Read by
 # CI on kq#245 on AMD 0x19/0x11.
-print_small 25400488
-print_big 243834795
-path_small 10658113
-path_big 105751118
+# 2026-12-08, pin 68a7b858 -> 31b29d7d (27 kanso merges, among them
+# kanso#2530 and #2534, a string builder's storage freed with its lap) and the
+# silicon normalized (kq#250), so every row moved for two reasons at once:
+# print_small 25,400,488 -> 25,181,123, print_big 243,834,795 -> 243,835,165,
+# path_small 10,658,113 -> 10,447,102, path_big 105,751,118 -> 105,725,246.
+# Before normalizing, one Intel 0x6/0xad box read the pin move alone as a fall
+# on every row: print_small -400, print_big -3,220, path_small -119,
+# path_big -119. Read by CI on four runners at once, Intel 0x6/0xad twice,
+# AMD 0x1a/0x2 and AMD 0x19/0x11, which agreed on all four rows.
+print_small 25181123
+print_big 243835165
+path_small 10447102
+path_big 105725246
