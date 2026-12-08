@@ -148,6 +148,31 @@ d = json.load(open('bench/large.json'))
 json.dump(d * 10, open('/tmp/kq_big.json', 'w'), separators=(',', ':'))
 "
 
+# THE SILICON IS NORMALIZED, the way kanso's own instruction gates do it, with
+# kanso's own files from the checkout KANSO was built in. Before this the rows
+# moved with the CPU the job landed on: at one kanso pin a run on Intel read
+# print_small 798 above the AMD sitting, so a gate whose job is to catch a
+# change in kq's work kept failing on the runner's silicon and asking for
+# re-runs until one landed on the recorded CPU. glibc picks its string
+# routines and its malloc and copy thresholds from what the CPU reports, so
+# the tunables pin the thresholds (scripts/gates/tunables.sh) and memcmp,
+# bcmp, memcpy and memmove are replaced for the counted run by ones whose cost
+# does not depend on where the operands sit (scripts/gates/address_blind.sh,
+# which proves the replacement before printing its path).
+kanso_tree=${KANSO_TREE:-$(cd "$(dirname "${KANSO:-kanso}")/../.." && pwd)}
+[ -f "$kanso_tree/scripts/gates/tunables.sh" ] || {
+  echo "::error::no kanso checkout at $kanso_tree to normalize the silicon with;"
+  echo "::error::set KANSO_TREE to the kanso tree KANSO was built in"
+  exit 1
+}
+. "$kanso_tree/scripts/gates/tunables.sh"
+# The preload cannot reach the copies glibc makes for itself, in realloc and
+# stdio, and those pick an AVX-512 or ERMS variant where the CPU offers one.
+# Masking those features down to what every runner has gives every runner the
+# same variants.
+tune="$tune:glibc.cpu.hwcaps=-AVX512F,-AVX512VL,-AVX512BW,-AVX512DQ,-AVX512CD,-ERMS,-FSRM"
+blind=$(cd "$kanso_tree" && sh scripts/gates/address_blind.sh)
+
 for row in ".:bench/large.json:print_small" \
            ".:/tmp/kq_big.json:print_big" \
            ".[0].k0_30:bench/large.json:path_small" \
@@ -158,7 +183,7 @@ for row in ".:bench/large.json:print_small" \
   # one ubuntu-24.04 image put every row here 130 apart on 2026-11-18, all of
   # it in _dl_cache_libcmp and _dl_load_cache_lookup (kanso's
   # scripts/gates/past_the_loader.sh has the measurement).
-  env -i PATH=/usr/bin:/bin \
+  env -i PATH=/usr/bin:/bin GLIBC_TUNABLES="$tune" LD_PRELOAD="$blind" \
     valgrind --tool=callgrind --toggle-collect='__libc_start_main*' \
     --callgrind-out-file=/tmp/cg.$name "$KQ" "$q" "$f" \
     >/dev/null 2>/tmp/ir.$name
