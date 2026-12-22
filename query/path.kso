@@ -2,7 +2,13 @@ import "std/text"
 
 # a query path is `.` for the whole document, or steps: .key, [index]
 fn index_end cs p
-  if (47 < cs[p] and cs[p] < 58) (index_end cs (p + 1)) p
+  if (digit? cs[p]) (index_end cs (p + 1)) p
+
+fn digit? none
+  false
+
+fn digit? c
+  47 < c and c < 58
 
 fn key_end cs p
   key_end_at cs cs[p] p
@@ -72,8 +78,12 @@ fn steps_key_checked cs q acc key
 pub fn walk doc path
   walk_at doc path 1
 
+# A key or a position that is not there reads as null, as jq has it.
 fn walk_at none _ _
-  none
+  json_null
+
+fn walk_at json_null _ _
+  json_null
 
 fn walk_at doc path i
   if (i > length path) doc (walk_step doc path i)
