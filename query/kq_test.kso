@@ -1,3 +1,4 @@
+import "std/testing"
 import "std/text"
 
 test_path_trail =
@@ -37,3 +38,12 @@ test_walk =
   found = (doc path -> encode (walk doc path) == "7")
   on = (doc -> parse_path ".a[0].b" .> (path -> found doc path))
   decode "\{\"a\":[\{\"b\":7}]}" .> on
+
+test_walk_past_the_document =
+  found = (doc path -> encode (walk doc path) == "null")
+  on = (doc -> parse_path ".b[2].c" .> (path -> found doc path))
+  decode "\{\"a\":1}" .> on
+
+test_an_index_left_open = testing/failed? (parse_path ".a[0")
+
+test_an_index_left_empty = testing/failed? (parse_path ".a[")

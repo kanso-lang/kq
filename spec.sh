@@ -87,6 +87,7 @@ run_case '.floats[3]'           numbers  numbers_exponent
 run_case '.'                    edge     edge_identity
 run_case '.deep.a.b.c.d.e[1].f' edge     edge_deep_path
 run_case '.empty_obj'           edge     edge_empty
+run_case '.missing[2].key'      edge     edge_missing
 run_case '.'                    nested   nested_identity
 run_case '.[0].k0_30'           nested   nested_path
 

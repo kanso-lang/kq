@@ -66,10 +66,22 @@ fn pair_of line
   [parts[1] (text/to_int parts[2])]
 
 fn name_of p
-  p[1]
+  or_empty p[1]
 
 fn value_of p
-  p[2]
+  or_zero p[2]
+
+fn or_empty none
+  ""
+
+fn or_empty name
+  name
+
+fn or_zero none
+  0
+
+fn or_zero n
+  n
 
 fn digit? c
   c >= "0" and c <= "9"

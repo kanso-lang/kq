@@ -72,10 +72,22 @@ fn pair_of line
   [parts[1] (text/to_int parts[2])]
 
 fn name_of p
-  p[1]
+  or_empty p[1]
 
 fn value_of p
-  p[2]
+  or_zero p[2]
+
+fn or_empty none
+  ""
+
+fn or_empty name
+  name
+
+fn or_zero none
+  0
+
+fn or_zero n
+  n
 
 fn digit? c
   c >= "0" and c <= "9"
@@ -143,8 +155,8 @@ fn lap_row line
 
 fn faster parts
   return "" if length parts < 3
-  k = text/to_float parts[2]
-  j = text/to_float parts[3]
+  k = or_zero (text/to_float parts[2])
+  j = or_zero (text/to_float parts[3])
   ahead (j / k) (k < j)
 
 fn ahead r true
@@ -155,7 +167,7 @@ fn ahead r false
 
 # Kanso renders a float with as many digits as it needs; a column wants two.
 fn two_places x
-  units = math/round (x * 100.0)
+  units = or_zero (math/round (x * 100.0))
   whole = units / 100
   frac = units - whole * 100
   "{whole}.{padded "{frac}"}"
