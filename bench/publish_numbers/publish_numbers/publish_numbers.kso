@@ -157,13 +157,9 @@ fn faster parts
   return "" if length parts < 3
   k = or_zero (text/to_float parts[2])
   j = or_zero (text/to_float parts[3])
-  ahead (j / k) (k < j)
-
-fn ahead r true
-  "kq {two_places r}x faster"
-
-fn ahead r false
-  "jq {two_places (1.0 / r)}x faster"
+  return "" if k == 0 or j == 0
+  return "kq {two_places (j / k)}x faster" if k < j
+  "jq {two_places (k / j)}x faster"
 
 # Kanso renders a float with as many digits as it needs; a column wants two.
 fn two_places x
