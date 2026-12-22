@@ -147,6 +147,7 @@ fn told false bad big limits
 
 fn reported pair big limits
   before = value_of pair
+  return "SCALE: {name_of pair} was 0 on the small input" if before == 0
   after = found_value (lookup big (name_of pair))
   limit = limit_for (name_of pair) limits
   grew = tenths (after * 10 / before)
