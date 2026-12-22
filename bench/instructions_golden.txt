@@ -1201,7 +1201,7 @@
 # on every row: print_small -400, print_big -3,220, path_small -119,
 # path_big -119. Read by CI on four runners at once, Intel 0x6/0xad twice,
 # AMD 0x1a/0x2 and AMD 0x19/0x11, which agreed on all four rows.
-print_small 25181123
-print_big 243835165
-path_small 10447102
-path_big 105725246
+print_small 25181127
+print_big 243835169
+path_small 10447109
+path_big 105725253
