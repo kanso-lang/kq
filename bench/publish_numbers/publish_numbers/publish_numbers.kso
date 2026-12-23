@@ -1,3 +1,4 @@
+import "../../needed"
 import "std/list"
 import "std/math"
 import "std/os"
@@ -36,7 +37,7 @@ closed = "<!-- measured:end -->"
 
 pub play = spread
 
-spread = os/read_file! fixture .> widened
+spread = needed/text fixture .> widened
 
 fn widened text
   body = text/trim text
@@ -113,7 +114,7 @@ fn written small big
 # here: the counters a runner reproduces exactly, then the race the workflow
 # just ran.
 fn spliced rows
-  os/read_file! readme .> (text -> counted text rows) .> (_ -> timed)
+  needed/text readme .> (text -> counted text rows) .> (_ -> timed)
 
 fn counted text rows
   os/write_file readme (rewritten text rows)
@@ -135,10 +136,10 @@ fn reading false
   print "no race this run — the wall-clock table is a hand sitting"
 
 fn reading true
-  os/read_file! raced .> laps
+  needed/text raced .> laps
 
 fn laps text
-  os/read_file! readme .> (page -> raced_into page text)
+  needed/text readme .> (page -> raced_into page text)
 
 fn raced_into page text
   os/write_file readme (with_race page (race_rows text))
