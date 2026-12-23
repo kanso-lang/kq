@@ -91,6 +91,18 @@ run_case '.missing[2].key'      edge     edge_missing
 run_case '.'                    nested   nested_identity
 run_case '.[0].k0_30'           nested   nested_path
 
+# A path kq cannot read is a sentence on standard error and status 1.
+unread() {
+  status=0
+  said=$(./kq '.' "$1" 2>&1 >/dev/null) || status=$?
+  if [ "$status $said" != "1 $2" ]; then
+    echo "an unreadable path: wanted '1 $2', got '$status $said'"; exit 1
+  fi
+  echo "ok: $2"
+}
+unread fixtures/absent.json 'kq: fixtures/absent.json is not there'
+unread fixtures 'kq: cannot read fixtures: it is a directory'
+
 # What actually ran, rather than a word that covers either case.
 echo "kq specs: $cases fixture goldens, $compared of them compared against jq -S"
 

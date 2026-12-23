@@ -36,7 +36,7 @@ gated = needed/text fixture .> spread
 fn spread text
   body = text/trim text
   inner = text/slice body 2 (length body - 1)
-  os/write_file grown (ten_times inner) .> (_ -> measured)
+  os/write_file grown (ten_times inner) .> os/or_exit .> (_ -> measured)
 
 fn ten_times none
   err "the fixture is not a JSON array"
@@ -51,7 +51,9 @@ fn against small
   counted grown .> (big -> read_limits small big)
 
 fn counted path
-  os/run "env" ["KANSO_COUNTERS=1" "./kq" "." path] .> (r -> pairs_of r.stderr)
+  os/run "env" ["KANSO_COUNTERS=1" "./kq" "." path]
+    .> os/or_exit
+    .> (r -> pairs_of r.stderr)
 
 fn pairs_of text
   lines = list/select (text/split text "\n") counter?
