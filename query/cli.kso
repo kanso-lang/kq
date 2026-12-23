@@ -43,10 +43,9 @@ fn with_query argv
   source .> (t -> queried t argv[1])
 
 # A path the user typed may not name a file, so absence arrives as data and is
-# matched here rather than insisted on with `read_file!`. That is Clay's
-# ruling of 2026-09-03 in the case it was made for: "if you know it's possible
-# for them to not be there, you wouldn't use an exception, you'd just return a
-# file_not_found type."
+# matched here. That is Clay's ruling of 2026-09-03 in the case it was made
+# for: "if you know it's possible for them to not be there, you wouldn't use an
+# exception, you'd just return a file_not_found type."
 #
 # The arm writes and exits rather than raising. An `err` at kq's endpoint
 # renders as `error[endpoint]: unhandled err reached the executor: [...]`,
