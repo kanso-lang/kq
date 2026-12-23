@@ -43,7 +43,7 @@ fn step_at _ none _ acc
   acc
 
 fn step_at _ c p _
-  err (parse_failure p "bad path: unexpected `{text/utf8 [c]}`")
+  fail p "bad path: unexpected {met c}"
 
 fn steps_index cs p q acc
   steps_index_close cs cs[q] p q acc
@@ -54,13 +54,13 @@ fn steps_index_close cs 93 p q acc
   indexed cs p q acc n
 
 fn steps_index_close _ none p _ _
-  err (parse_failure p "bad path: expected `]`")
+  fail p "bad path: expected `]`"
 
 fn steps_index_close _ _ p _ _
-  err (parse_failure p "bad path: expected `]`")
+  fail p "bad path: expected `]`"
 
 fn indexed _ p _ _ none
-  err (parse_failure p "bad path: an index is a whole number")
+  fail p "bad path: an index is a whole number"
 
 fn indexed cs _ q acc n
   scan_steps cs (q + 1) (push acc (n + 1))
@@ -68,6 +68,11 @@ fn indexed cs _ q acc n
 fn steps_key cs p q acc
   key = text/utf8 (scanned (text/slice cs p (q - 1)))
   steps_key_checked cs q acc key
+
+# A query is text and a key ends at an ascii byte, so the slice is
+# text too and the none arm is never taken.
+fn steps_key_checked cs q acc none
+  scan_steps cs q acc
 
 fn steps_key_checked cs q acc ""
   scan_steps cs q acc

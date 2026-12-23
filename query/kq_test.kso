@@ -1,9 +1,12 @@
-import "std/testing"
 import "std/text"
 
-test_path_trail =
-  trail = (path -> encode path == "[\"users\",4,\"name\"]")
-  parse_path ".users[3].name" .> trail
+test_path_trail = path_trail? (parse_path ".users[3].name")
+
+fn path_trail? _:query/parse_failure
+  false
+
+fn path_trail? path
+  encode path == "[\"users\",4,\"name\"]"
 
 test_encode_shorthands =
   raw = text/utf8 [120 8 121 12 122]
@@ -21,29 +24,51 @@ test_decimal_wide = canonical "99999999999999999999" == "99999999999999999999"
 
 test_decode_surrogate_pair = decodes? "\"\\ud83c\\udf8c\"" "🎌"
 
-# A document that does not decode is a failure, which `==` hands on, so the
-# test fails with it.
 fn decodes? text want
   decode text == want
 
-test_pretty_list = decode "[1,2]" .> (doc -> pretty doc 0 == "[\n  1,\n  2\n]")
+test_pretty_list = prettied? "[1,2]" "[\n  1,\n  2\n]"
 
-test_pretty_map =
-  sorted = (doc -> pretty doc 0 == "\{\n  \"a\": 1,\n  \"b\": 2\n}")
-  decode "\{\"b\":2,\"a\":1}" .> sorted
+test_pretty_map = prettied? "\{\"b\":2,\"a\":1}" sorted_pair
+
+sorted_pair = "\{\n  \"a\": 1,\n  \"b\": 2\n}"
+
+fn prettied? text want
+  pretty_is? (decode text) want
+
+fn pretty_is? _:query/parse_failure _
+  false
+
+fn pretty_is? doc want
+  pretty doc 0 == want
 
 test_pretty_scalar = pretty 42 0 == "42"
 
-test_walk =
-  found = (doc path -> encode (walk doc path) == "7")
-  on = (doc -> parse_path ".a[0].b" .> (path -> found doc path))
-  decode "\{\"a\":[\{\"b\":7}]}" .> on
+test_walk = walks_to? "\{\"a\":[\{\"b\":7}]}" ".a[0].b" "7"
 
-test_walk_past_the_document =
-  found = (doc path -> encode (walk doc path) == "null")
-  on = (doc -> parse_path ".b[2].c" .> (path -> found doc path))
-  decode "\{\"a\":1}" .> on
+test_walk_past_the_document = walks_to? "\{\"a\":1}" ".b[2].c" "null"
 
-test_an_index_left_open = testing/failed? (parse_path ".a[0")
+fn walks_to? text query want
+  walk_is? (decode text) (parse_path query) want
 
-test_an_index_left_empty = testing/failed? (parse_path ".a[")
+fn walk_is? _:query/parse_failure _:query/parse_failure _
+  false
+
+fn walk_is? _:query/parse_failure _ _
+  false
+
+fn walk_is? _ _:query/parse_failure _
+  false
+
+fn walk_is? doc path want
+  encode (walk doc path) == want
+
+test_an_index_left_open = failed? (parse_path ".a[0")
+
+test_an_index_left_empty = failed? (parse_path ".a[")
+
+fn failed? _:query/parse_failure
+  true
+
+fn failed? _
+  false
