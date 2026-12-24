@@ -58,7 +58,7 @@ Work that is linear in the input lands near 10.
 | `ten_blocks` | 0 | 0 | — |
 | `ten_frees` | 0 | 0 | — |
 | `ten_handups` | 0 | 0 | — |
-| `chain_finds` | 0 | 85845 | — |
+| `chain_finds` | 0 | 38101 | — |
 | `sh_str` | 281168 | 2810752 | 9.9x |
 | `sh_rec` | 202416 | 2024160 | 10.0x |
 | `sh_buf` | 1156048 | 11587568 | 10.0x |
