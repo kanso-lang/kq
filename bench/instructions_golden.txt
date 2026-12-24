@@ -1214,10 +1214,21 @@
 # it. Built against the kanso commits either side of kanso#2591 in one
 # container, path_small goes 10,761,342 -> 13,735,177 at that commit, and the
 # sizing walk is 5.09M of the 15.5M it reads at this pin. The walk keeps the
-# document where it is: cohort_kept 0 -> 1 in the cost goldens. kanso#2618
-# takes it back down.
+# document where it is: cohort_kept 0 -> 1 in the cost goldens (kanso#2618).
 #
-print_small 27860004
-print_big 240708076
-path_small 14751993
-path_big 117132558
+# 2026-12-24, pin 8fbadd66 -> 02b4fbec (kanso#2619). The sizing walk no longer
+# visits a document's keys.
+#
+#     print_small   27,860,004 ->  26,182,250    -6.0%
+#     print_big    240,708,076 -> 234,230,450    -2.7%
+#     path_small    14,751,993 ->  13,472,019    -8.7%
+#     path_big     117,132,558 -> 111,361,376    -4.9%
+#
+# path_small is still 29.0% above the 10,447,109 it read at 31b29d7d. What is
+# left of the walk is the exact check on an answer close to half of what its
+# call allocated; kanso's log for the day says what else was tried.
+#
+print_small 26182250
+print_big 234230450
+path_small 13472019
+path_big 111361376
