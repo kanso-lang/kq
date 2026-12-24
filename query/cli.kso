@@ -3,10 +3,28 @@ import "std/os"
 import "std/text"
 
 fn apply text query
-  render_result (walked (decode text) (parse_path query))
+  located (decode text) (parse_path query)
+
+# A document that is not JSON and a path that is not one are both the
+# person's to fix, so each is said on standard error and the run ends with 1.
+fn located f:parse_failure g:parse_failure
+  refused f .> (_ -> refused g) .> (_ -> os/exit 1)
+
+fn located f:parse_failure _
+  refused f .> (_ -> os/exit 1)
+
+fn located _ f:parse_failure
+  refused f .> (_ -> os/exit 1)
+
+fn located doc path
+  render_result (walk doc path)
+
+fn refused f
+  io/write_err "kq: {f.reason}, at byte {f.position}\n"
 
 fn elem_chunk v lead
-  text/utf8 (pretty_onto (text/append (text/bytes lead) "  ") v 1)
+  onto = text/append (text/bytes lead) "  "
+  written (text/utf8 (pretty_onto onto v 1))
 
 pub fn dispatch argv
   if (length argv == 0) usage (with_query argv)
@@ -42,20 +60,11 @@ fn with_query argv
   source = if (length argv > 1) (os/read_file argv[2]) io/stdin
   source .> (t -> queried t argv[1])
 
-# A path the user typed may not name a file, so absence arrives as data and is
-# matched here. That is Clay's ruling of 2026-09-03 in the case it was made
-# for: "if you know it's possible for them to not be there, you wouldn't use an
-# exception, you'd just return a file_not_found type."
-#
-# The arm writes and exits rather than raising. An `err` at kq's endpoint
-# renders as `error[endpoint]: unhandled err reached the executor: [...]`,
-# which is a diagnostic about kq rather than a sentence for the person who
-# typed the name.
-fn queried (file_not_found f) _
-  io/write_err "kq: no such file: {f}\n" .> (_ -> os/exit 1)
+# A path the user typed may not name a file, or may name one kq cannot read, so
+# the read answers an `os/failure` and the arm for it tells the person who typed
+# the name which it was.
+fn queried f:os/failure _
+  io/write_err "kq: {f}\n" .> (_ -> os/exit 1)
 
 fn queried text query
   apply text query
-
-fn walked doc path
-  walk doc path

@@ -1,14 +1,7 @@
-import "std/io"
 import "std/os"
 
-# A file the program cannot do its work without. When it is missing the
+# A file the program cannot do its work without. When it cannot be read the
 # program says which one and ends with status 1, so whatever is bound after
 # the read has the text.
 pub fn text path
-  os/read_file path .> (r -> held r path)
-
-fn held _:os/file_not_found path
-  io/write_err "cannot read {path}: no such file\n" .> (_ -> os/exit 1)
-
-fn held r _
-  effect r
+  os/read_file path .> os/or_exit

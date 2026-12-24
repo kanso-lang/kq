@@ -91,6 +91,20 @@ run_case '.missing[2].key'      edge     edge_missing
 run_case '.'                    nested   nested_identity
 run_case '.[0].k0_30'           nested   nested_path
 
+# What kq cannot do is a sentence on standard error and status 1.
+refused() {
+  status=0
+  said=$(./kq "$1" "$2" 2>&1 >/dev/null) || status=$?
+  if [ "$status $said" != "1 $3" ]; then
+    echo "a refusal: wanted '1 $3', got '$status $said'"; exit 1
+  fi
+  echo "ok: $3"
+}
+refused . fixtures/absent.json 'kq: fixtures/absent.json is not there'
+refused . fixtures 'kq: cannot read fixtures: it is a directory'
+refused . spec.sh 'kq: unexpected character `#`, at byte 1'
+refused '.a[' fixtures/edge.json 'kq: bad path: expected `]`, at byte 4'
+
 # What actually ran, rather than a word that covers either case.
 echo "kq specs: $cases fixture goldens, $compared of them compared against jq -S"
 

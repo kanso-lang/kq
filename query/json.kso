@@ -23,7 +23,15 @@ fn elem_onto acc x
   encode_onto (text/append acc 44) x
 
 pub fn encode v
-  text/utf8 (encode_onto (text/bytes "") v)
+  written (text/utf8 (encode_onto (text/bytes "") v))
+
+# Everything the printers append is text or an ascii byte, so the bytes
+# they hand back are text and the none arm is never taken.
+fn written none
+  ""
+
+fn written s
+  s
 
 fn encode_items acc xs i
   return acc if i < 1 or length xs < i
@@ -78,8 +86,8 @@ fn entry_onto acc k v
   keyed = encode_onto acc k
   encode_onto (text/append keyed 58) v
 
-fn finish _ none
-  err (parse_failure 0 "unexpected end of input")
+fn finish _ f:parse_failure
+  f
 
 fn finish cs (parsed p v)
   p2 = skip_ws cs p

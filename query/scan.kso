@@ -4,16 +4,27 @@ fn expect_char cs p c
   expect_check cs[p] p c
 
 fn expect_check none p c
-  fail p "expected `{text/utf8 [c]}`"
+  fail p "expected `{met c}`"
 
 fn expect_check found p c
-  if (found == c) (p + 1) (fail p "expected `{text/utf8 [c]}`")
+  if (found == c) (p + 1) (fail p "expected `{met c}`")
 
 fn fail p reason
-  err (parse_failure p reason)
+  parse_failure p reason
 
 fn skip_ws cs p
   if (ws? cs[p]) (skip_ws cs (p + 1)) p
+
+# What a message calls the byte the reader met. A byte past 127 is part of a
+# longer character and is no text on its own, so its number is written.
+fn met c
+  named c (text/utf8 [c])
+
+fn named c none
+  "byte {c}"
+
+fn named _ s
+  "`{s}`"
 
 # json whitespace bytes: tab, newline, carriage return, space
 fn ws? 9

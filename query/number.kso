@@ -25,8 +25,11 @@ fn number_char? c
 fn number_end cs p
   if (number_char? cs[p]) (number_end cs (p + 1)) p
 
-fn number_ok _ n
-  n
+fn number_ok p _ none
+  fail p "invalid number"
+
+fn number_ok _ q raw
+  parsed (q + 1) (decimal raw)
 
 fn number_start? 45
   true
@@ -38,4 +41,4 @@ fn number_start? c
   47 < c and c < 58
 
 fn number_value cs p q
-  number_ok p (decimal (text/utf8 (scanned (text/slice cs p q))))
+  number_ok p q (text/utf8 (scanned (text/slice cs p q)))
