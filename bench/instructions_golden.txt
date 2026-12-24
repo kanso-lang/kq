@@ -1201,7 +1201,23 @@
 # on every row: print_small -400, print_big -3,220, path_small -119,
 # path_big -119. Read by CI on four runners at once, Intel 0x6/0xad twice,
 # AMD 0x1a/0x2 and AMD 0x19/0x11, which agreed on all four rows.
-print_small 25181127
-print_big 243835169
-path_small 10447109
-path_big 105725253
+# 2026-12-24, pin 31b29d7d -> 8fbadd66. kq's source moves with the pin, since
+# kanso has no error channel now (kanso#2570).
+#
+#     print_small   25,181,127 ->  27,860,004   +10.6%
+#     print_big    243,835,169 -> 240,708,076    -1.3%
+#     path_small    10,447,109 ->  14,751,993   +41.2%
+#     path_big     105,725,253 -> 117,132,558   +10.8%
+#
+# The compiler now knows the text it decodes is text, so the decode runs in a
+# cohort, and the end of a cohort sizes its answer to decide whether to copy
+# it. Built against the kanso commits either side of kanso#2591 in one
+# container, path_small goes 10,761,342 -> 13,735,177 at that commit, and the
+# sizing walk is 5.09M of the 15.5M it reads at this pin. The walk keeps the
+# document where it is: cohort_kept 0 -> 1 in the cost goldens. kanso#2618
+# takes it back down.
+#
+print_small 27860004
+print_big 240708076
+path_small 14751993
+path_big 117132558
