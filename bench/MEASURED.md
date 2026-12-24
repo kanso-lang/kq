@@ -16,7 +16,7 @@ Work that is linear in the input lands near 10.
 | `arena_blocks` | 2 | 19 | 9.5x |
 | `arena_peak_bytes` | 2097152 | 20761360 | 9.8x |
 | `cohort_frees` | 0 | 0 | — |
-| `cohort_kept` | 0 | 0 | — |
+| `cohort_kept` | 1 | 1 | 1.0x |
 | `perm_allocs` | 18 | 18 | 1.0x |
 | `beat_iters` | 12422 | 124214 | 9.9x |
 | `evac_allocs` | 16 | 34 | 2.1x |
@@ -58,7 +58,7 @@ Work that is linear in the input lands near 10.
 | `ten_blocks` | 0 | 0 | — |
 | `ten_frees` | 0 | 0 | — |
 | `ten_handups` | 0 | 0 | — |
-| `chain_finds` | 0 | 12505 | — |
+| `chain_finds` | 0 | 85845 | — |
 | `sh_str` | 281168 | 2810752 | 9.9x |
 | `sh_rec` | 202416 | 2024160 | 10.0x |
 | `sh_buf` | 1156048 | 11587568 | 10.0x |

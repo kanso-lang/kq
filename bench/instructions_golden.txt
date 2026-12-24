@@ -8,7 +8,7 @@
 # that nothing enforced: kanso pasted a container's numbers over its runner's
 # on 2026-08-23 on the strength of a diff, and two ubuntu 24.04 boxes one glibc
 # revision apart differ by more than most of what this vein catches.
-# measured-on glibc=2.39-0ubuntu8.13
+# measured-on glibc=2.39-0ubuntu8.14
 #
 # The glibc revision is only half the host. Its ifunc resolvers pick memcpy,
 # memset, strlen and their neighbours by CPU feature at load time, so the same
