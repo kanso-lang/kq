@@ -204,11 +204,12 @@ fn string_at cs run
 fn string_end _ 34 run
   string_ok (run.to + 1) (text/utf8 (text/slice run))
 
-fn string_end cs 92 run
-  str_chars cs (run.to + 1) (text/append (text/bytes "") (text/slice run))
-
 fn string_end _ none run
   fail (run.to + 1) "unterminated string"
+
+# The run stops at a quote or a backslash, so the byte left is a backslash.
+fn string_end cs _ run
+  str_chars cs (run.to + 1) (text/append (text/bytes "") (text/slice run))
 
 fn string_ok p none
   fail p "invalid utf-8 in string"

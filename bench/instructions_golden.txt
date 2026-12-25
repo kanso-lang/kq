@@ -1228,7 +1228,15 @@
 # left of the walk is the exact check on an answer close to half of what its
 # call allocated; kanso's log for the day says what else was tried.
 #
-print_small 26182250
-print_big 234230450
-path_small 13472019
-path_big 111361376
+# 2026-12-25. `string_end` takes whatever byte is left where it had an arm for
+# a backslash (kanso#2621), under the same compiler:
+#     print_small   26,182,250 ->  25,994,385    -0.7%
+#     print_big    234,230,450 -> 232,347,718    -0.8%
+#     path_small    13,472,019 ->  13,284,094    -1.4%
+#     path_big     111,361,376 -> 109,478,044    -1.7%
+# Every string kq reads ends in this function.
+#
+print_small 25994385
+print_big 232347718
+path_small 13284094
+path_big 109478044
