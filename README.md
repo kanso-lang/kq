@@ -69,8 +69,8 @@ the 188 KB fixture — work that is linear in the input lands near 10.
 
 | counter | 188 KB | 2.1 MB | ratio |
 |---|---:|---:|---|
-| `allocs` | 45644 | 456127 | 9.9x |
-| `alloc_bytes` | 4257402 | 42593448 | 10.0x |
+| `allocs` | 45645 | 456128 | 9.9x |
+| `alloc_bytes` | 4257450 | 42593496 | 10.0x |
 | `arena_peak_bytes` | 2097152 | 20761360 | 9.8x |
 | `carry_dedup` | 0 | 0 | — |
 | `view_allocs` | 0 | 0 | — |
