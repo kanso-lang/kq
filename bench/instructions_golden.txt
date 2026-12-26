@@ -1236,7 +1236,14 @@
 #     path_big     111,361,376 -> 109,478,044    -1.7%
 # Every string kq reads ends in this function.
 #
-print_small 25994385
-print_big 232347718
-path_small 13284094
-path_big 109478044
+# 2026-12-26, pin 02b4fbec -> 61182ca5 (kanso#2640), with kq's own reads written
+# as lines:
+#     print_small   25,994,385 ->  25,891,121    -0.4%
+#     print_big    232,347,718 -> 232,266,193    -0.04%
+#     path_small    13,284,094 ->  13,196,963    -0.7%
+#     path_big     109,478,044 -> 109,287,073    -0.2%
+#
+print_small 25891121
+print_big 232266193
+path_small 13196963
+path_big 109287073
