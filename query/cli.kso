@@ -8,13 +8,17 @@ fn apply text query
 # A document that is not JSON and a path that is not one are both the
 # person's to fix, so each is said on standard error and the run ends with 1.
 fn located f:parse_failure g:parse_failure
-  refused f .> (_ -> refused g) .> (_ -> os/exit 1)
+  refused f
+  refused g
+  os/exit 1
 
 fn located f:parse_failure _
-  refused f .> (_ -> os/exit 1)
+  refused f
+  os/exit 1
 
 fn located _ f:parse_failure
-  refused f .> (_ -> os/exit 1)
+  refused f
+  os/exit 1
 
 fn located doc path
   render_result (walk doc path)
@@ -27,7 +31,7 @@ fn elem_chunk v lead
   written (text/utf8 (pretty_onto onto v 1))
 
 pub fn dispatch argv
-  if (length argv == 0) usage (with_query argv)
+  if (length argv == 0) (usage ()) (with_query argv)
 
 # the whole document never becomes one string: each top-level element is
 # rendered, written, and dead before the next is built
@@ -47,24 +51,28 @@ fn stream_elems xs i
   if (length xs < i) (io/write "\n]\n") (stream_one xs i)
 
 fn stream_list xs
-  io/write "[\n" .> (_ -> stream_elems xs 1)
+  io/write "[\n"
+  stream_elems xs 1
 
 fn stream_one xs i
   return io/write "\n]\n" if i < 1 or length xs < i
-  io/write (elem_chunk xs[i] (sep i)) .> (_ -> stream_elems xs (i + 1))
+  io/write (elem_chunk xs[i] (sep i))
+  stream_elems xs (i + 1)
 
-usage = print "usage: kq <path> [file.json]   e.g. kq .users[3].name data.json"
+fn usage ()
+  print "usage: kq <path> [file.json]   e.g. kq .users[3].name data.json"
 
 fn with_query argv
-  return usage if length argv < 1
-  source = if (length argv > 1) (os/read_file argv[2]) io/stdin
-  source .> (t -> queried t argv[1])
+  return usage () if length argv < 1
+  source = if (length argv > 1) (os/read_file argv[2]) (io/stdin ())
+  queried source argv[1]
 
 # A path the user typed may not name a file, or may name one kq cannot read, so
 # the read answers an `os/failure` and the arm for it tells the person who typed
 # the name which it was.
 fn queried f:os/failure _
-  io/write_err "kq: {f}\n" .> (_ -> os/exit 1)
+  io/write_err "kq: {f}\n"
+  os/exit 1
 
 fn queried text query
   apply text query

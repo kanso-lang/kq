@@ -11,17 +11,17 @@ Work that is linear in the input lands near 10.
 
 | counter | 188 KB | 2.1 MB | ratio |
 |---|---:|---:|---|
-| `allocs` | 45644 | 456127 | 9.9x |
-| `alloc_bytes` | 4257402 | 42593448 | 10.0x |
+| `allocs` | 45645 | 456128 | 9.9x |
+| `alloc_bytes` | 4257450 | 42593496 | 10.0x |
 | `arena_blocks` | 2 | 19 | 9.5x |
 | `arena_peak_bytes` | 2097152 | 20761360 | 9.8x |
-| `cohort_frees` | 0 | 0 | — |
+| `cohort_frees` | 1 | 1 | 1.0x |
 | `cohort_kept` | 1 | 1 | 1.0x |
-| `perm_allocs` | 18 | 18 | 1.0x |
+| `perm_allocs` | 16 | 16 | 1.0x |
 | `beat_iters` | 12422 | 124214 | 9.9x |
-| `evac_allocs` | 16 | 34 | 2.1x |
-| `evac_bytes` | 6192 | 23424 | 3.7x |
-| `survive_slots` | 164 | 1604 | 9.7x |
+| `evac_allocs` | 14 | 32 | 2.2x |
+| `evac_bytes` | 6144 | 23376 | 3.8x |
+| `survive_slots` | 160 | 1600 | 10.0x |
 | `put_mut_fast` | 8361 | 83610 | 10.0x |
 | `put_mut_grow` | 0 | 0 | — |
 | `push_mut_fast` | 9728 | 97314 | 10.0x |
@@ -64,7 +64,7 @@ Work that is linear in the input lands near 10.
 | `sh_buf` | 1156048 | 11587568 | 10.0x |
 | `sh_map` | 0 | 0 | — |
 | `sh_bytes` | 650280 | 6502152 | 9.9x |
-| `spare_peak_bytes` | 0 | 0 | — |
+| `spare_peak_bytes` | 1048576 | 1048576 | 1.0x |
 
 The 2.1 MB fixture is ten flat copies of bench/large.json's elements, built
 at measurement time, so every row reproduces from what the repo carries.

@@ -25,12 +25,12 @@ stamp = "bench/numbers_stamp.txt"
 
 golden = "bench/cost_golden.txt"
 
-pub play = compared
+pub play = compared ()
 
-compared = needed/text stamp .> (was -> against was)
-
-fn against was
-  needed/text golden .> (now -> judged (text/trim was) (text/trim now))
+fn compared ()
+  was = needed/text stamp
+  now = needed/text golden
+  judged (text/trim was) (text/trim now)
 
 fn judged was now
   told (was == now) was now
@@ -39,7 +39,8 @@ fn told true _ _
   io/write "published numbers: measured against this compiler\n"
 
 fn told false was now
-  io/write_err "{complaint}\n{difference was now}\n" .> (_ -> os/exit 1)
+  io/write_err "{complaint}\n{difference was now}\n"
+  os/exit 1
 
 complaint = """
   PUBLISHED NUMBERS STALE: the counters moved since the README table was sat.

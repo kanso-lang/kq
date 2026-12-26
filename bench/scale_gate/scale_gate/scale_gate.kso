@@ -26,9 +26,7 @@ grown = "bench/.scale_x10.json"
 
 exceptions = "bench/scale_exceptions.txt"
 
-pub play = gated
-
-gated = needed/text fixture .> spread
+pub play = spread (needed/text fixture)
 
 # Ten copies of the fixture's elements in one flat array — the same shape at
 # ten times the length, which is what makes the ratio mean something. A nested
@@ -39,24 +37,20 @@ fn spread text
   grown_from inner
 
 fn grown_from none
-  io/write_err "the fixture is not a JSON array\n" .> (_ -> os/exit 1)
+  io/write_err "the fixture is not a JSON array\n"
+  os/exit 1
 
 fn grown_from inner
-  os/write_file grown (ten_times inner) .> os/or_exit .> (_ -> measured)
+  os/or_exit (os/write_file grown (ten_times inner))
+  read_limits (counted fixture) (counted grown)
 
 fn ten_times inner
   five = "{inner},{inner},{inner},{inner},{inner}"
   "[{five},{five}]"
 
-measured = counted fixture .> against
-
-fn against small
-  counted grown .> (big -> read_limits small big)
-
 fn counted path
-  os/run "env" ["KANSO_COUNTERS=1" "./kq" "." path]
-    .> os/or_exit
-    .> (r -> pairs_of r.stderr)
+  r = os/or_exit (os/run "env" ["KANSO_COUNTERS=1" "./kq" "." path])
+  pairs_of r.stderr
 
 fn pairs_of text
   lines = list/select (text/split text "\n") counter?
@@ -96,7 +90,8 @@ fn numeric? v
   length v > 0 and list/all? (text/chars v) digit?
 
 fn read_limits small big
-  needed/text exceptions .> (text -> judged small big (limits_of text))
+  text = needed/text exceptions
+  judged small big (limits_of text)
 
 fn limits_of text
   lines = list/select (text/split text "\n") body?
@@ -149,7 +144,8 @@ fn told true _ _ _
 
 fn told false bad big limits
   lines = list/to_list (list/map bad (p -> reported p big limits))
-  io/write_err "{text/join lines "\n"}\n" .> (_ -> os/exit 1)
+  io/write_err "{text/join lines "\n"}\n"
+  os/exit 1
 
 fn reported pair big limits
   before = value_of pair

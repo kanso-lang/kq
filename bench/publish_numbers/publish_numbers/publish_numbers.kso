@@ -36,9 +36,7 @@ race_closed = "<!-- raced:end -->"
 
 closed = "<!-- measured:end -->"
 
-pub play = spread
-
-spread = needed/text fixture .> widened
+pub play = widened (needed/text fixture)
 
 fn widened text
   body = text/trim text
@@ -46,24 +44,20 @@ fn widened text
   grown_from inner
 
 fn grown_from none
-  io/write_err "the fixture is not a JSON array\n" .> (_ -> os/exit 1)
+  io/write_err "the fixture is not a JSON array\n"
+  os/exit 1
 
 fn grown_from inner
-  os/write_file grown (ten_times inner) .> os/or_exit .> (_ -> gathered)
+  os/or_exit (os/write_file grown (ten_times inner))
+  written (counted fixture) (counted grown)
 
 fn ten_times inner
   five = "{inner},{inner},{inner},{inner},{inner}"
   "[{five},{five}]"
 
-gathered = counted fixture .> (small -> against small)
-
-fn against small
-  counted grown .> (big -> written small big)
-
 fn counted path
-  os/run "env" ["KANSO_COUNTERS=1" "./kq" "." path]
-    .> os/or_exit
-    .> (r -> pairs_of r.stderr)
+  r = os/or_exit (os/run "env" ["KANSO_COUNTERS=1" "./kq" "." path])
+  pairs_of r.stderr
 
 fn pairs_of text
   lines = list/select (text/split text "\n") counter?
@@ -114,16 +108,19 @@ fn found_value pair
 fn written small big
   rows = list/to_list (list/map small (p -> row_for p big))
   body = "{header}{text/join rows "\n"}\n{footer}"
-  os/write_file out body .> os/or_exit .> (_ -> spliced (ratio_rows small big))
+  os/or_exit (os/write_file out body)
+  spliced (ratio_rows small big)
 
 # The README is what a reader lands on, so every row it carries is written
 # here: the counters a runner reproduces exactly, then the race the workflow
 # just ran.
 fn spliced rows
-  needed/text readme .> (text -> counted text rows) .> (_ -> timed)
+  text = needed/text readme
+  counted text rows
+  timed ()
 
 fn counted text rows
-  os/write_file readme (rewritten text rows) .> os/or_exit
+  os/or_exit (os/write_file readme (rewritten text rows))
 
 fn rewritten text rows
   halves = text/split text opened
@@ -136,19 +133,21 @@ fn rewritten text rows
 # shared runner is a different machine every run and interleaving cannot
 # cancel that. So there is normally no race file, and asking is how one finds
 # out.
-timed = os/exists raced .> reading
+fn timed ()
+  reading (os/exists raced)
 
 fn reading false
   print "no race this run — the wall-clock table is a hand sitting"
 
 fn reading true
-  needed/text raced .> laps
+  laps (needed/text raced)
 
 fn laps text
-  needed/text readme .> (page -> raced_into page text)
+  page = needed/text readme
+  raced_into page text
 
 fn raced_into page text
-  os/write_file readme (with_race page (race_rows text)) .> os/or_exit
+  os/or_exit (os/write_file readme (with_race page (race_rows text)))
 
 # Four lines, one per lane, written by the workflow: label, kq ms, jq ms.
 fn race_rows text
