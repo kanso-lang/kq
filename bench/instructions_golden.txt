@@ -1252,7 +1252,15 @@
 # The compilers either side of it, on one machine, differ by 90,528 on
 # path_small, most of it in the decoder's `array_items` and `obj_key`.
 #
-print_small 26044409
-print_big 233976604
-path_small 13287511
-path_big 110371933
+# 2026-12-28, pin 3bf9dbe5 -> ab3e8e0b. Picks up kanso#2698 (a long-running
+# loop starts over), kanso#2702 (clean-prefix tracking on growing lists) and
+# kanso#2703 (removes k_home_moved and the redundant cp->fresh prune check):
+#     print_small   26,044,409 ->  26,044,791    +0.00%
+#     print_big    233,976,604 -> 232,960,480    -0.43%
+#     path_small    13,287,511 ->  13,293,205    +0.04%
+#     path_big     110,371,933 -> 110,404,045    +0.03%
+#
+print_small 26044791
+print_big 232960480
+path_small 13293205
+path_big 110404045
