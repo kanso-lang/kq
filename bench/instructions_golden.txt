@@ -1243,7 +1243,16 @@
 #     path_small    13,284,094 ->  13,196,963    -0.7%
 #     path_big     109,478,044 -> 109,287,073    -0.2%
 #
-print_small 25891121
-print_big 232266193
-path_small 13196963
-path_big 109287073
+# 2026-12-28, pin 61182ca5 -> 3bf9dbe5. The rise is kanso#2701, which keeps a
+# loop's lists and its early returns right where they could go wrong:
+#     print_small   25,891,121 ->  26,044,409    +0.6%
+#     print_big    232,266,193 -> 233,976,604    +0.7%
+#     path_small    13,196,963 ->  13,287,511    +0.7%
+#     path_big     109,287,073 -> 110,371,933    +1.0%
+# The compilers either side of it, on one machine, differ by 90,528 on
+# path_small, most of it in the decoder's `array_items` and `obj_key`.
+#
+print_small 26044409
+print_big 233976604
+path_small 13287511
+path_big 110371933
