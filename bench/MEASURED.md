@@ -20,7 +20,7 @@ Work that is linear in the input lands near 10.
 | `perm_allocs` | 16 | 16 | 1.0x |
 | `beat_iters` | 12422 | 124214 | 9.9x |
 | `evac_allocs` | 14 | 32 | 2.2x |
-| `evac_bytes` | 6144 | 23376 | 3.8x |
+| `evac_bytes` | 6144 | 27840 | 4.5x |
 | `survive_slots` | 160 | 1600 | 10.0x |
 | `put_mut_fast` | 8361 | 83610 | 10.0x |
 | `put_mut_grow` | 0 | 0 | — |
