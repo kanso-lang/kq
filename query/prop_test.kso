@@ -1,0 +1,282 @@
+# Property-based tests for kq's JSON decoder, encoder, pretty-printer, and
+# path evaluator, using std/prop with integrated shrinking.
+
+import "std/json"
+import "std/list"
+import "std/prop"
+import "std/text"
+
+type dec_parts
+  neg
+  whole
+  frac
+  expo
+
+type index_query
+  items
+  index
+
+type key_query
+  obj
+  key
+  val
+
+type kv_pair
+  key
+  val
+
+# Bounded list generators keep recursive JSON trees compact while preserving
+# integrated shrinking toward empty (or single-element) containers.
+fn fixed_list 0 _
+  prop/constant []
+
+fn fixed_list n g
+  prop/map2 g (fixed_list (n - 1) g) (x xs -> push xs x)
+
+fn list_upto max_len g
+  prop/and_then (prop/int_between 0 max_len) (n -> fixed_list n g)
+
+fn non_empty_list max_len g
+  prop/and_then (prop/int_between 1 max_len) (n -> fixed_list n g)
+
+fn utf8_byte b
+  unwrap_utf8 (text/utf8 [b])
+
+fn unwrap_utf8 none
+  "a"
+
+fn unwrap_utf8 s
+  s
+
+esc_char = prop/one_of [
+  (prop/constant "\"")
+  (prop/constant "\\")
+  (prop/constant "\n")
+  (prop/constant "\t")
+  (prop/constant "\r")
+  (prop/constant (utf8_byte 8))
+  (prop/constant (utf8_byte 12))
+  (prop/constant (utf8_byte 1))
+  (prop/constant "é")
+  (prop/constant "🎌")
+]
+
+json_char = prop/one_of [prop/char prop/char esc_char]
+
+json_string = prop/map (list_upto 5 json_char) (cs -> text/join cs "")
+
+# Build kq decimal values through query/decode so every generated number matches
+# the exact representation query/decode produces.
+fn to_query_num n
+  unwrap_num (query/decode "{n}")
+
+fn unwrap_num _:query/parse_failure
+  0
+
+fn unwrap_num v
+  v
+
+json_num = prop/map prop/int to_query_num
+
+json_scalar = prop/one_of [
+  (prop/constant json_null)
+  prop/bool
+  json_num
+  json_string
+]
+
+fn pairs_to_map ps
+  list/fold ps {} (m e -> put m e.key e.val)
+
+fn json_object max_len val_gen
+  pair_gen = prop/map2 json_string val_gen kv_pair
+  prop/map (list_upto max_len pair_gen) pairs_to_map
+
+fn json_value 0
+  json_scalar
+
+fn json_value depth
+  child = json_value (depth - 1)
+  arr = list_upto 3 child
+  obj = json_object 3 child
+  prop/one_of [json_scalar arr obj]
+
+# Translates kq's decoded representation (`query/json_null`, `query/decimal`)
+# into `std/json`'s values so `json/decode` acts as an independent oracle.
+fn unwrap_int none
+  0
+
+fn unwrap_int n
+  n
+
+fn to_std_json query/json_null
+  json/json_null
+
+fn to_std_json d:query/decimal
+  unwrap_int (text/to_int (query/encode d))
+
+fn to_std_json xs:[]some
+  list/to_list (list/map xs to_std_json)
+
+fn to_std_json m:map[string some]
+  list/fold (keys m) {} (acc k -> put_mapped acc k m[k])
+
+fn to_std_json v
+  v
+
+fn put_mapped acc _ none
+  acc
+
+fn put_mapped acc k v
+  put acc k (to_std_json v)
+
+fn pretty_matches? _:query/parse_failure _
+  false
+
+fn pretty_matches? doc want
+  pretty doc 0 == want
+
+fn pretty_idempotent? v
+  first = pretty v 0
+  pretty_matches? (query/decode first) first
+
+fn dedup_entries ps
+  dedup_loop ps 1 (length ps) {} []
+
+fn dedup_loop ps i n seen acc
+  return acc if i > n or i < 1 or length ps < i
+  e = ps[i]
+  dedup_check ps i n seen acc e seen[e.key]
+
+fn dedup_check ps i n seen acc e none
+  dedup_loop ps (i + 1) n (put seen e.key true) (push acc e)
+
+fn dedup_check ps i n seen acc _ _
+  dedup_loop ps (i + 1) n seen acc
+
+fn raw_pair e
+  "{query/encode e.key}:{query/encode e.val}"
+
+fn raw_object ps
+  parts = list/to_list (list/map ps raw_pair)
+  body = text/join parts ","
+  "\{{body}}"
+
+fn same_pretty? _:query/parse_failure _:query/parse_failure
+  false
+
+fn same_pretty? _:query/parse_failure _
+  false
+
+fn same_pretty? _ _:query/parse_failure
+  false
+
+fn same_pretty? a b
+  pretty a 0 == pretty b 0
+
+fn canonical_order? ps
+  uniq = dedup_entries ps
+  fwd = raw_object uniq
+  rev = raw_object (list/reverse uniq)
+  same_pretty? (query/decode fwd) (query/decode rev)
+
+fn walk_matches? _:query/parse_failure _:query/parse_failure _
+  false
+
+fn walk_matches? _:query/parse_failure _ _
+  false
+
+fn walk_matches? _ _:query/parse_failure _
+  false
+
+fn walk_matches? doc path want
+  query/encode (walk doc path) == want
+
+path_key_char = prop/such_that prop/char (c -> c != "." and c != "[")
+
+path_key = prop/map (non_empty_list 5 path_key_char) (cs -> text/join cs "")
+
+gen_key_query =
+  obj = json_object 3 (json_value 1)
+  prop/map3 obj path_key (json_value 2) key_query
+
+fn object_query_matches? (key_query obj k v)
+  doc = query/decode (pretty (put obj k v) 0)
+  walk_matches? doc (parse_path ".{k}") (query/encode v)
+
+gen_index_query = prop/and_then (non_empty_list 5 (json_value 2)) pick_index
+
+fn pick_index xs
+  prop/map (prop/int_between 0 (length xs - 1)) (i -> index_query xs i)
+
+fn array_query_matches? (index_query xs i)
+  array_elem_matches? xs xs[i + 1] i
+
+fn array_elem_matches? _ none _
+  false
+
+fn array_elem_matches? xs want i
+  doc = query/decode (pretty xs 0)
+  walk_matches? doc (parse_path ".[{i}]") (query/encode want)
+
+digit_char = prop/map (prop/int_between 0 9) (d -> "{d}")
+
+dec_frac = prop/one_of [
+  (prop/constant "")
+  (prop/map (non_empty_list 6 digit_char) (ds -> ".{text/join ds ""}"))
+]
+
+dec_expo = prop/one_of [
+  (prop/constant "")
+  (prop/map (prop/int_between -12 12) (e -> "e{e}"))
+  (prop/map (prop/int_between 0 12) (e -> "E+{e}"))
+]
+
+gen_dec_lit =
+  base = prop/map3 prop/bool (prop/int_between 0 10000) dec_frac make_dec_base
+  prop/map2 base dec_expo (b e -> format_dec b e)
+
+fn make_dec_base neg whole frac
+  dec_parts neg whole frac ""
+
+fn format_dec (dec_parts neg whole frac _) expo
+  sign = if neg "-" ""
+  "{sign}{whole}{frac}{expo}"
+
+fn dec_idempotent? lit
+  canonical (canonical lit) == canonical lit
+
+# Round-trip: pretty-printed JSON decodes back to the exact value under both
+# kq's decoder and std/json's decoder.
+test_prop_pretty_round_trip =
+  gen = json_value 2
+  prop/for_all gen (v -> query/decode (pretty v 0) == v)
+
+test_prop_pretty_std_json_round_trip =
+  gen = json_value 2
+  prop/for_all gen (v -> json/decode (pretty v 0) == to_std_json v)
+
+test_prop_encode_round_trip =
+  gen = json_value 2
+  prop/for_all gen (v -> query/decode (query/encode v) == v)
+
+test_prop_flat_array_round_trip =
+  gen = prop/list_of json_scalar
+  prop/for_all_n 40 gen (xs -> query/decode (pretty xs 0) == xs)
+
+# Idempotence and canonical sorted key order.
+test_prop_pretty_idempotent = prop/for_all (json_value 2) pretty_idempotent?
+
+test_prop_canonical_key_order =
+  gen = list_upto 5 (prop/map2 json_string (json_value 1) kv_pair)
+  prop/for_all gen canonical_order?
+
+# Path queries: .<key> on objects and .[<i>] on non-empty arrays.
+test_prop_path_object_query = prop/for_all gen_key_query object_query_matches?
+
+test_prop_path_array_index = prop/for_all gen_index_query array_query_matches?
+
+# Decimal canonicalization is idempotent across plain and scientific forms.
+test_prop_decimal_canonical_idempotent =
+  gen = gen_dec_lit
+  prop/for_all gen dec_idempotent?
