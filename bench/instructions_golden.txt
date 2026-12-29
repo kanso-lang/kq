@@ -1259,8 +1259,16 @@
 #     print_big    233,976,604 -> 232,960,480    -0.43%
 #     path_small    13,287,511 ->  13,293,205    +0.04%
 #     path_big     110,371,933 -> 110,404,045    +0.03%
+# 2026-12-29, pin 82f3b679 -> 03c70b52. Picks up kanso#2713 (same-lap write
+# barrier cache, k_b_put_mut cold-path outlining, and growable k_chunkreg):
+#     print_small   26,044,791 ->  25,991,732    -0.20%
+#     print_big    232,960,480 -> 233,035,208    +0.03%  (frees 269 formerly leaked chunks)
+#     path_small    13,293,205 ->  13,283,807    -0.07%
+#     path_big     110,404,045 -> 110,138,292    -0.24%
+# Net -253,482 retired instructions; bytes_freed rises 5,691 -> 5,960 (0 leaked)
+# and held_peak_bytes falls 3,351,120 -> 2,238,156 (-33.2%) on the 2.1 MB row.
 #
-print_small 26044791
-print_big 232960480
-path_small 13293205
-path_big 110404045
+print_small 25991732
+print_big 233035208
+path_small 13283807
+path_big 110138292
