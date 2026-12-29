@@ -44,7 +44,7 @@ Work that is linear in the input lands near 10.
 | `utf8_zerocopy` | 1732 | 17320 | 10.0x |
 | `carry_dedup` | 0 | 0 | — |
 | `bytes_malloc` | 596 | 5960 | 10.0x |
-| `bytes_freed` | 596 | 5691 | 9.5x |
+| `bytes_freed` | 596 | 5960 | 10.0x |
 | `perm_live_bytes` | 63750 | 63750 | 1.0x |
 | `perm_peak_bytes` | 63750 | 63750 | 1.0x |
 | `str_scans` | 534 | 5340 | 10.0x |
@@ -52,13 +52,13 @@ Work that is linear in the input lands near 10.
 | `seek_resumes` | 0 | 0 | — |
 | `seek_steps` | 0 | 0 | — |
 | `buf_reuse` | 0 | 0 | — |
-| `held_peak_bytes` | 656500 | 3351120 | 5.1x |
+| `held_peak_bytes` | 656500 | 2238156 | 3.4x |
 | `view_allocs` | 0 | 0 | — |
 | `view_frees` | 0 | 0 | — |
 | `ten_blocks` | 0 | 0 | — |
 | `ten_frees` | 0 | 0 | — |
 | `ten_handups` | 0 | 0 | — |
-| `chain_finds` | 0 | 39388 | — |
+| `chain_finds` | 0 | 38102 | — |
 | `sh_str` | 281168 | 2810752 | 9.9x |
 | `sh_rec` | 202416 | 2024160 | 10.0x |
 | `sh_buf` | 1156048 | 11587568 | 10.0x |
