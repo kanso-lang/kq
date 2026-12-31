@@ -8,17 +8,13 @@ fn apply text query
 # A document that is not JSON and a path that is not one are both the
 # person's to fix, so each is said on standard error and the run ends with 1.
 fn located f:parse_failure g:parse_failure
-  refused f
-  refused g
-  os/exit 1
+  refused f >> refused g >> os/exit 1
 
 fn located f:parse_failure _
-  refused f
-  os/exit 1
+  refused f >> os/exit 1
 
 fn located _ f:parse_failure
-  refused f
-  os/exit 1
+  refused f >> os/exit 1
 
 fn located doc path
   render_result (walk doc path)
@@ -51,13 +47,11 @@ fn stream_elems xs i
   if (length xs < i) (io/write "\n]\n") (stream_one xs i)
 
 fn stream_list xs
-  io/write "[\n"
-  stream_elems xs 1
+  io/write "[\n" >> stream_elems xs 1
 
 fn stream_one xs i
   return io/write "\n]\n" if i < 1 or length xs < i
-  io/write (elem_chunk xs[i] (sep i))
-  stream_elems xs (i + 1)
+  io/write (elem_chunk xs[i] (sep i)) >> stream_elems xs (i + 1)
 
 fn usage ()
   print "usage: kq <path> [file.json]   e.g. kq .users[3].name data.json"
@@ -71,8 +65,7 @@ fn with_query argv
 # the read answers an `os/failure` and the arm for it tells the person who typed
 # the name which it was.
 fn queried f:os/failure _
-  io/write_err "kq: {f}\n"
-  os/exit 1
+  io/write_err "kq: {f}\n" >> os/exit 1
 
 fn queried text query
   apply text query

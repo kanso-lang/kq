@@ -44,12 +44,11 @@ fn widened text
   grown_from inner
 
 fn grown_from none
-  io/write_err "the fixture is not a JSON array\n"
-  os/exit 1
+  io/write_err "the fixture is not a JSON array\n" >> os/exit 1
 
 fn grown_from inner
-  os/or_exit (os/write_file grown (ten_times inner))
-  written (counted fixture) (counted grown)
+  w = os/or_exit (os/write_file grown (ten_times inner))
+  w >> written (counted fixture) (counted grown)
 
 fn ten_times inner
   five = "{inner},{inner},{inner},{inner},{inner}"
@@ -108,16 +107,14 @@ fn found_value pair
 fn written small big
   rows = list/to_list (list/map small (p -> row_for p big))
   body = "{header}{text/join rows "\n"}\n{footer}"
-  os/or_exit (os/write_file out body)
-  spliced (ratio_rows small big)
+  os/or_exit (os/write_file out body) >> spliced (ratio_rows small big)
 
 # The README is what a reader lands on, so every row it carries is written
 # here: the counters a runner reproduces exactly, then the race the workflow
 # just ran.
 fn spliced rows
   text = needed/text readme
-  counted text rows
-  timed ()
+  counted text rows >> timed ()
 
 fn counted text rows
   os/or_exit (os/write_file readme (rewritten text rows))
