@@ -39,8 +39,7 @@ fn told true _ _
   io/write "published numbers: measured against this compiler\n"
 
 fn told false was now
-  io/write_err "{complaint}\n{difference was now}\n"
-  os/exit 1
+  io/write_err "{complaint}\n{difference was now}\n" >> os/exit 1
 
 complaint = """
   PUBLISHED NUMBERS STALE: the counters moved since the README table was sat.
