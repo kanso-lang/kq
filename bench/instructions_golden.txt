@@ -1273,8 +1273,15 @@
 #     print_big    233,035,208 -> 233,042,889    +0.003%
 #     path_small    13,283,807 ->  13,286,642    +0.021%
 #     path_big     110,138,292 -> 110,145,315    +0.006%
+# 2027-01-02, pin 8553d266 -> e9b90215. Picks up kanso#2724 (save/zero/restore
+# k_ten_any around k_caf_freeze/k_pool_kept, +12/+13 flat startup instructions
+# per run) and kanso#2723 (#2719 closed modules and closure-record literals):
+#     print_small   25,995,387 ->  25,995,399    +12
+#     print_big    233,042,889 -> 233,042,901    +12
+#     path_small    13,286,642 ->  13,286,655    +13
+#     path_big     110,145,315 -> 110,145,328    +13
 #
-print_small 25995387
-print_big 233042889
-path_small 13286642
-path_big 110145315
+print_small 25995399
+print_big 233042901
+path_small 13286655
+path_big 110145328
