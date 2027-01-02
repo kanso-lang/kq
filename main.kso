@@ -1,4 +1,4 @@
 import "./query"
 import "std/os"
 
-dispatch (os/args ())
+query/dispatch (os/args ())
