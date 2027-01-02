@@ -1267,8 +1267,14 @@
 #     path_big     110,404,045 -> 110,138,292    -0.24%
 # Net -253,482 retired instructions; bytes_freed rises 5,691 -> 5,960 (0 leaked)
 # and held_peak_bytes falls 3,351,120 -> 2,238,156 (-33.2%) on the 2.1 MB row.
+# 2027-01-02, pin 03c70b52 -> 8553d266. Picks up kanso#2720 (lazy concurrent
+# I/O and >> sequencing, adding shared runtime helpers):
+#     print_small   25,991,732 ->  25,995,387    +0.014%
+#     print_big    233,035,208 -> 233,042,889    +0.003%
+#     path_small    13,283,807 ->  13,286,642    +0.021%
+#     path_big     110,138,292 -> 110,145,315    +0.006%
 #
-print_small 25991732
-print_big 233035208
-path_small 13283807
-path_big 110138292
+print_small 25995387
+print_big 233042889
+path_small 13286642
+path_big 110145315
